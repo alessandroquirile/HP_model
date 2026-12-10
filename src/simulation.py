@@ -83,7 +83,7 @@ class Simulation:
             (accepted, energy_after_step, compactness_after_step)
         """
         current_energy = self.protein.get_energy()
-        current_fold = [list(c) for c in self.protein.fold]
+        current_fold = [list(coordinates) for coordinates in self.protein.fold]
 
         self.protein.fold = self._sampler.sample(self.protein)
         new_energy = self.protein.get_energy()

@@ -25,7 +25,7 @@ class Protein:
     def __init__(self, config: config.Configuration) -> None:
         self._sequence: str = ""
         self._fold: list[list[int]] = []
-        self._pos_map: dict[tuple[int, int], int] = {}
+        self._pos_map: dict[tuple[int, int], int] = {}  # Lookup table that maps lattice coordinates to monomer indices
         self.sequence_length: int = 0
         
         self._init_sequence(config)
