@@ -289,7 +289,6 @@ def test_simulation_tracker_metrics():
         energy=-1.0,
         compactness=1,
         temperature=0.9,
-        accepted=True,
         n_steps=10,
     )
     assert tracker._min_energy == -1.0
@@ -401,3 +400,38 @@ def test_energy_and_compactness_reflect_fold_updates():
     prot.fold[3] = (2, 1)
     assert isclose(prot.get_energy(), 0.0)
     assert prot.get_compactness() == 0
+
+
+class _StubSampler:
+    def __init__(self, fold):
+        self._fold = fold
+
+    def sample(self, protein):
+        return list(self._fold)
+
+
+def test_metropolis_step_accepts_downhill_move():
+    prot = p.Protein(config)
+    prot.sequence = "HPPH"
+    prot.fold = [(0, 0), (1, 0), (2, 0), (3, 0)]  # energy = 0.0
+
+    folded = [(0, 0), (1, 0), (1, 1), (0, 1)]     # energy = -1.0
+    sim = Simulation(prot, copy.copy(config), sampler=_StubSampler(folded))
+
+    result = sim._metropolis_step(temperature=0.0)
+    assert result is prot
+    assert prot.fold == folded
+
+
+def test_metropolis_step_reverts_rejected_move():
+    prot = p.Protein(config)
+    prot.sequence = "HPPH"
+    original_fold = [(0, 0), (1, 0), (1, 1), (0, 1)]  # energy = -1.0
+    prot.fold = list(original_fold)
+
+    unfolded = [(0, 0), (1, 0), (2, 0), (3, 0)]       # energy = 0.0
+    sim = Simulation(prot, copy.copy(config), sampler=_StubSampler(unfolded))
+
+    result = sim._metropolis_step(temperature=0.0)
+    assert result is prot
+    assert prot.fold == original_fold

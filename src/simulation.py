@@ -2,8 +2,6 @@
 Simulation: orchestrates the protein folding Metropolis evolution.
 @author: Tommaso Giacometti, Alessandro Quirile
 """
-from typing import Tuple
-
 from tqdm.auto import tqdm
 
 from config import Configuration
@@ -54,15 +52,14 @@ class Simulation:
 
         for step in tqdm(range(self.n_steps), desc="Evolution"):
             temperature = self._update_temperature(temperature, step)
-            accepted, energy, compactness = self._metropolis_step(temperature)
+            protein = self._metropolis_step(temperature)
 
             self.tracker.record(
                 step=step,
-                fold=self.protein.fold,
-                energy=energy,
-                compactness=compactness,
+                fold=protein.fold,
+                energy=protein.get_energy(),
+                compactness=protein.get_compactness(),
                 temperature=temperature,
-                accepted=accepted,
                 n_steps=self.n_steps,
             )
 
@@ -73,25 +70,24 @@ class Simulation:
             return max(schedule_temp, 0.002)
         return temperature
 
-    def _metropolis_step(self, temperature: float) -> Tuple[bool, float, int]:
+    def _metropolis_step(self, temperature: float) -> Protein:
         """
         Attempt a fold move and apply the Metropolis acceptance criterion.
 
         Returns
         -------
-        Tuple[bool, float, int]
-            (accepted, energy_after_step, compactness_after_step)
+        Protein
+            The protein after the step (updated fold if accepted, reverted otherwise).
         """
         current_energy = self.protein.get_energy()
         current_fold = list(self.protein.fold)
 
-        self.protein.fold = self._sampler.sample(self.protein)
+        new_fold = self._sampler.sample(self.protein)
+        self.protein.fold = new_fold
         new_energy = self.protein.get_energy()
 
-        accepted = metropolis_rule(current_energy, new_energy, temperature)
+        if metropolis_rule(current_energy, new_energy, temperature):
+            return self.protein
 
-        if not accepted:
-            self.protein.fold = current_fold
-            return False, current_energy, self.protein.get_compactness()
-
-        return True, new_energy, self.protein.get_compactness()
+        self.protein.fold = current_fold
+        return self.protein

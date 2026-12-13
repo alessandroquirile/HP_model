@@ -70,7 +70,6 @@ class SimulationTracker:
             energy: float,
             compactness: int,
             temperature: float,
-            accepted: bool,
             n_steps: int,
     ) -> None:
         """
@@ -88,8 +87,6 @@ class SimulationTracker:
             Compactness of the current fold.
         temperature : float
             Temperature at this step.
-        accepted : bool
-            Whether the Metropolis move was accepted.
         n_steps : int
             Total number of simulation steps (used for GIF sampling).
         """
