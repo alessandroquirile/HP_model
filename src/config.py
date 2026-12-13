@@ -17,7 +17,8 @@ class Configuration:
         # Structure options
         structure_cfg = config.get('structure') or {}
         self.use_struct = bool(structure_cfg.get('use_structure', False))
-        self.fold = structure_cfg.get('coordinates') if self.use_struct else None
+        raw_coords = structure_cfg.get('coordinates') if self.use_struct else None
+        self.fold = [tuple(coord) for coord in raw_coords] if raw_coords is not None else None
 
         # Simulation options
         sim_cfg = config.get('simulation') or {}

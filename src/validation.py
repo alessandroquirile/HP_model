@@ -1,4 +1,4 @@
-def is_valid_fold(fold: list[list[int]]) -> bool:
+def is_valid_fold(fold: list[tuple[int, int]]) -> bool:
     """
     Check if the given protein fold is valid:
     - Self-avoiding walk (SAW, no overlapping monomers)
@@ -6,7 +6,7 @@ def is_valid_fold(fold: list[list[int]]) -> bool:
 
     Parameters
     ----------
-    fold : list[list[int]]
+    fold : list[tuple[int, int]]
         Fold of the protein containing x and y coordinates for each monomer.
 
     Returns
@@ -14,13 +14,12 @@ def is_valid_fold(fold: list[list[int]]) -> bool:
     bool
         True if the fold is valid, False otherwise.
     """
-    seen = set()  # positions already visited
+    seen: set[tuple[int, int]] = set()  # positions already visited
 
     for i, pos in enumerate(fold):
-        pos_tuple = tuple(pos)  # convert to tuple to store in set
-        if pos_tuple in seen:
+        if pos in seen:
             return False
-        seen.add(pos_tuple)
+        seen.add(pos)
 
         # check distance to next monomer using squared distance for efficiency
         if i < len(fold) - 1:

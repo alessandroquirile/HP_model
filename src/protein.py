@@ -24,7 +24,7 @@ class Protein:
 
     def __init__(self, config: config.Configuration) -> None:
         self._sequence: str = ""
-        self._fold: list[list[int]] = []
+        self._fold: list[tuple[int, int]] = []
         self._pos_map: dict[tuple[int, int], int] = {}  # Lookup table that maps lattice coordinates to monomer indices
         self.sequence_length: int = 0
         
@@ -41,13 +41,13 @@ class Protein:
         self.sequence_length = len(new_seq)
 
     @property
-    def fold(self) -> list[list[int]]:
+    def fold(self) -> list[tuple[int, int]]:
         return self._fold
 
     @fold.setter
-    def fold(self, new_fold: list[list[int]]) -> None:
+    def fold(self, new_fold: list[tuple[int, int]]) -> None:
         self._fold = new_fold
-        self._pos_map = {tuple(pos): i for i, pos in enumerate(new_fold)}
+        self._pos_map = {pos: i for i, pos in enumerate(new_fold)}
 
     def _init_sequence(self, config: config.Configuration) -> None:
         """Parse and validate the protein sequence, converting to HP if needed."""
@@ -65,7 +65,7 @@ class Protein:
         if config.use_struct:
             if len(config.fold) != self.sequence_length:
                 raise AssertionError("Sequence and structure lengths do not match")
-            new_fold = config.fold
+            new_fold = [tuple(pos) for pos in config.fold]
         else:
             new_fold = geometry.generate_linear_fold(self.sequence)
 
@@ -136,7 +136,7 @@ class Protein:
             Concatenated sequence characters of non-bonded neighbors.
         """
         if pos_map is None:
-            pos_map = {tuple(pos): i for i, pos in enumerate(self.fold)}
+            pos_map = {pos: i for i, pos in enumerate(self.fold)}
 
         x, y = self.fold[i]
         candidates = [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)]

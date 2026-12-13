@@ -4,7 +4,7 @@ FoldSampler: generates valid random folds for a protein on a 2D lattice.
 """
 import math
 import random
-from typing import TYPE_CHECKING, List, Optional
+from typing import TYPE_CHECKING, List, Optional, Tuple
 
 import geometry
 import transforms
@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from protein import Protein
 
 
-def _attempt_fold(protein: "Protein") -> Optional[List[List[int]]]:
+def _attempt_fold(protein: "Protein") -> Optional[List[Tuple[int, int]]]:
     """
     Try a single random fold perturbation.
 
@@ -25,7 +25,7 @@ def _attempt_fold(protein: "Protein") -> Optional[List[List[int]]]:
     x, y = pivot
 
     # Tail includes the pivot and all subsequent monomers
-    tail = [list(coord) for coord in protein.fold[index:]]
+    tail = list(protein.fold[index:])
 
     # Diagonal move is allowed when previous and next monomers are not aligned
     # Previous: fold[index-1], Next: fold[index+1]
@@ -33,19 +33,19 @@ def _attempt_fold(protein: "Protein") -> Optional[List[List[int]]]:
     dy = protein.fold[index - 1][1] - protein.fold[index + 1][1]
     diag_move = (dx**2 + dy**2) == 2
 
-    # Shift tail to origin (pivot becomes [0,0])
-    tail = [[cx - x, cy - y] for cx, cy in tail]
-    # 'previous' monomer relative to the pivot [0,0]
-    previous = [
+    # Shift tail to origin (pivot becomes (0, 0))
+    tail = [(cx - x, cy - y) for cx, cy in tail]
+    # 'previous' monomer relative to the pivot (0, 0)
+    previous = (
         protein.fold[index - 1][0] - x,
         protein.fold[index - 1][1] - y,
-    ]
+    )
 
     method = random.randint(1, 8) if diag_move else random.randint(1, 7)
     tail = transforms.tail_fold(tail, method, previous)
 
     # Shift tail back to correct lattice position
-    tail = [[cx + x, cy + y] for cx, cy in tail]
+    tail = [(cx + x, cy + y) for cx, cy in tail]
     new_fold = protein.fold[:index] + tail
 
     return new_fold if validation.is_valid_fold(new_fold) else None
@@ -64,7 +64,7 @@ class FoldSampler:
 
     MAX_TRIES: int = 10 ** 5
 
-    def sample(self, protein: "Protein") -> List[List[int]]:
+    def sample(self, protein: "Protein") -> List[Tuple[int, int]]:
         """
         Generate a new valid random fold based on the protein's current fold.
 
@@ -75,7 +75,7 @@ class FoldSampler:
 
         Returns
         -------
-        List[List[int]]
+        List[Tuple[int, int]]
             A new valid fold (self-avoiding walk).
 
         Raises
