@@ -25,7 +25,6 @@ class Protein:
     def __init__(self, config: config.Configuration) -> None:
         self._sequence: str = ""
         self._fold: list[tuple[int, int]] = []
-        self._pos_map: dict[tuple[int, int], int] = {}  # Lookup table that maps lattice coordinates to monomer indices
         self.sequence_length: int = 0
         
         self._init_sequence(config)
@@ -47,7 +46,6 @@ class Protein:
     @fold.setter
     def fold(self, new_fold: list[tuple[int, int]]) -> None:
         self._fold = new_fold
-        self._pos_map = {pos: i for i, pos in enumerate(new_fold)}
 
     def _init_sequence(self, config: config.Configuration) -> None:
         """Parse and validate the protein sequence, converting to HP if needed."""
@@ -77,6 +75,10 @@ class Protein:
         
         self.fold = new_fold
 
+    def _build_pos_map(self) -> dict[tuple[int, int], int]:
+        """Build a lookup table mapping lattice coordinates to monomer indices."""
+        return {pos: i for i, pos in enumerate(self._fold)}
+
     def get_energy(self, epsilon: float = 1.0) -> float:
         """
         Calculate total energy via the HP model.
@@ -94,10 +96,11 @@ class Protein:
         float
             Total energy (≤ 0).
         """
+        pos_map = self._build_pos_map()
         count_hh = 0
         for i in range(self.sequence_length):
             if self.sequence[i] == 'H':
-                neighbors = self.get_neighbors(i, self._pos_map)
+                neighbors = self.get_neighbors(i, pos_map)
                 count_hh += neighbors.count('H')
         energy = -epsilon * (count_hh * 0.5)
         return energy
@@ -111,9 +114,10 @@ class Protein:
         int
             Total contact count.
         """
+        pos_map = self._build_pos_map()
         total = 0
         for i in range(self.sequence_length):
-            neighbors = self.get_neighbors(i, self._pos_map)
+            neighbors = self.get_neighbors(i, pos_map)
             total += len(neighbors)
         return total // 2
 
@@ -136,7 +140,7 @@ class Protein:
             Concatenated sequence characters of non-bonded neighbors.
         """
         if pos_map is None:
-            pos_map = {pos: i for i, pos in enumerate(self.fold)}
+            pos_map = self._build_pos_map()
 
         x, y = self.fold[i]
         candidates = [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)]

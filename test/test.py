@@ -383,3 +383,21 @@ def test_simulation_preserves_tuple_coordinates():
         for frame in sim.tracker.gif_struct
         for coord in frame
     )
+
+
+def test_energy_and_compactness_reflect_fold_updates():
+    prot = p.Protein(config)
+    prot.sequence = "HPPH"
+    prot.fold = [(0, 0), (1, 0), (2, 0), (3, 0)]
+    assert isclose(prot.get_energy(), 0.0)
+    assert prot.get_compactness() == 0
+
+    # Fold into a U-shape bringing H(0) and H(3) adjacent
+    prot.fold = [(0, 0), (1, 0), (1, 1), (0, 1)]
+    assert isclose(prot.get_energy(), -1.0)
+    assert prot.get_compactness() == 1
+
+    # In-place list mutation remains consistent because _fold is the single source of truth
+    prot.fold[3] = (2, 1)
+    assert isclose(prot.get_energy(), 0.0)
+    assert prot.get_compactness() == 0
