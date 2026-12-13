@@ -32,8 +32,8 @@ from tracker import SimulationTracker
 config_path = os.path.join(os.path.dirname(__file__), 'config_test.yaml')
 config = Configuration(config_path)
 
-correct_structure = [[0, 0], [0, 1], [1, 1], [1, 2], [1, 3], [2, 3], [2, 2], [2, 1], [2, 0], [2, -1], [1, -1], [0, -1],
-                     [-1, -1]]
+correct_structure = [(0, 0), (0, 1), (1, 1), (1, 2), (1, 3), (2, 3), (2, 2), (2, 1), (2, 0), (2, -1), (1, -1), (0, -1),
+                     (-1, -1)]
 
 seq = 'HPPHHPHPHPHHP'
 seq1 = 'HHHPHPHPPPPPHPHPHPHHPHHPHPHHPHPPH'
@@ -44,10 +44,10 @@ seq5 = 'LTSGKYDLKKQRSVTQATQTSPGVPWPSQSANFPEFSFDFTREQLMEENESLKQELAKAKMALAEAHLEKDA
 
 seq_invalid = 'ASDHLKGFDKJHDCVNB'
 
-wrong_str_double_point = [[0, 0], [0, 0], [0, 1], [0, 2], [0, 3], [1, 3]]
-wrong_str_skip_step_square = [[0, 0], [1, 1], [1, 2], [1, 3], [2, 3]]
-wrong_str_skip_step_linear = [[0, 0], [1, 0], [3, 0], [2, 1], [2, 2], [2, 3]]
-wrong_str_return_point = [[0, 0], [-1, 0], [-1, 1], [-1, 2], [-1, 1], [0, 1]]
+wrong_str_double_point = [(0, 0), (0, 0), (0, 1), (0, 2), (0, 3), (1, 3)]
+wrong_str_skip_step_square = [(0, 0), (1, 1), (1, 2), (1, 3), (2, 3)]
+wrong_str_skip_step_linear = [(0, 0), (1, 0), (3, 0), (2, 1), (2, 2), (2, 3)]
+wrong_str_return_point = [(0, 0), (-1, 0), (-1, 1), (-1, 2), (-1, 1), (0, 1)]
 
 
 def test_is_valid_struct_when_correct():
@@ -189,14 +189,14 @@ def test_random_fold_valid_struc_composite():
 
 
 def test_tail_fold_valid():
-    tail = correct_structure[1:]
+    tail = list(correct_structure[1:])
     x, y = tail[0]
 
     for i, mon in enumerate(tail):
-        tail[i] = [mon[0] - x, mon[1] - y]
+        tail[i] = (mon[0] - x, mon[1] - y)
 
     previous = correct_structure[0]
-    previous = [previous[0] - x, previous[1] - y]
+    previous = (previous[0] - x, previous[1] - y)
 
     for method in range(1, 8):
         assert is_valid_fold(tail_fold(tail, method, previous))
@@ -206,7 +206,7 @@ def test_tail_fold_correct_length():
     l = len(correct_structure)
 
     for method in range(1, 8):
-        l_new = len(tail_fold(correct_structure, method, [0, 0]))
+        l_new = len(tail_fold(correct_structure, method, (0, 0)))
         assert l == l_new
 
 
@@ -218,14 +218,14 @@ def test_diagonal_move_length():
 
 
 def test_diagonal_move_equal_struct():
-    new_struct = diagonal_move(correct_structure, [0, 0])
+    new_struct = diagonal_move(correct_structure, (0, 0))
     assert new_struct[1:] == correct_structure[1:]
 
 
 def test_diagonal_move_does_not_mutate_input():
-    struct_copy = [list(c) for c in correct_structure]
-    original_first = list(struct_copy[0])
-    new_struct = diagonal_move(struct_copy, [0, 0])
+    struct_copy = list(correct_structure)
+    original_first = struct_copy[0]
+    new_struct = diagonal_move(struct_copy, (0, 0))
     assert struct_copy[0] == original_first
     assert new_struct is not struct_copy
 
@@ -272,7 +272,7 @@ def test_protein_short_sequence_raises():
 
 
 def test_simulation_tracker_metrics():
-    fold = [[0, 0], [1, 0], [1, 1]]
+    fold = [(0, 0), (1, 0), (1, 1)]
     tracker = SimulationTracker(
         initial_fold=fold,
         initial_energy=0.0,
@@ -331,3 +331,55 @@ def test_evolution_maximize_compactness():
     sim.run()
 
     assert prot.get_compactness() >= comp
+
+
+def test_protein_fold_uses_tuples_linear():
+    prot = p.Protein(config)
+    assert all(isinstance(coord, tuple) and len(coord) == 2 for coord in prot.fold)
+
+
+def test_protein_fold_normalizes_list_coords_from_config(tmp_path):
+    yaml_file = tmp_path / "custom_config.yaml"
+    yaml_file.write_text(
+        "sequence: HPHPH\n"
+        "structure:\n"
+        "  use_structure: true\n"
+        "  coordinates: [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2]]\n"
+    )
+    cfg = Configuration(str(yaml_file))
+    assert cfg.fold == [(0, 0), (1, 0), (1, 1), (2, 1), (2, 2)]
+
+    prot = p.Protein(cfg)
+    assert prot.fold == [(0, 0), (1, 0), (1, 1), (2, 1), (2, 2)]
+    assert all(isinstance(coord, tuple) for coord in prot.fold)
+
+    manual_cfg = copy.copy(config)
+    manual_cfg.sequence = "HPHPH"
+    manual_cfg.use_struct = True
+    manual_cfg.fold = [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2]]
+    prot_manual = p.Protein(manual_cfg)
+    assert prot_manual.fold == [(0, 0), (1, 0), (1, 1), (2, 1), (2, 2)]
+
+
+def test_simulation_preserves_tuple_coordinates():
+    random.seed(config.seed)
+    prot = p.Protein(config)
+    prot.sequence = seq
+    prot.fold = generate_linear_fold(seq)
+    prot.sequence_length = len(seq)
+
+    sim_config = copy.copy(config)
+    sim_config.n_steps = 100
+    sim_config.do_gif = True
+
+    sim = Simulation(prot, sim_config)
+    sim.run()
+
+    assert all(isinstance(coord, tuple) for coord in prot.fold)
+    assert all(isinstance(coord, tuple) for coord in sim.tracker.min_energy_fold)
+    assert all(isinstance(coord, tuple) for coord in sim.tracker.max_compactness_fold)
+    assert all(
+        isinstance(coord, tuple)
+        for frame in sim.tracker.gif_struct
+        for coord in frame
+    )

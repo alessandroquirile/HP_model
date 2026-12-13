@@ -2,8 +2,7 @@
 SimulationTracker: records and maintains the history of a protein folding simulation.
 @author: Tommaso Giacometti, Alessandro Quirile
 """
-import copy
-from typing import List
+from typing import List, Tuple
 
 
 class SimulationTracker:
@@ -22,7 +21,7 @@ class SimulationTracker:
 
     Parameters
     ----------
-    initial_fold : List[List[int]]
+    initial_fold : List[Tuple[int, int]]
         Starting lattice fold.
     initial_energy : float
         Energy of the starting fold.
@@ -36,7 +35,7 @@ class SimulationTracker:
 
     def __init__(
             self,
-            initial_fold: List[List[int]],
+            initial_fold: List[Tuple[int, int]],
             initial_energy: float,
             initial_compactness: int,
             initial_temperature: float,
@@ -48,8 +47,8 @@ class SimulationTracker:
         self.temperature_evolution: List[float] = [initial_temperature]
 
         # Best snapshots
-        self.min_energy_fold: List[List[int]] = copy.deepcopy(initial_fold)
-        self.max_compactness_fold: List[List[int]] = copy.deepcopy(initial_fold)
+        self.min_energy_fold: List[Tuple[int, int]] = list(initial_fold)
+        self.max_compactness_fold: List[Tuple[int, int]] = list(initial_fold)
 
         # Cached best scalars — avoids O(n) min/max over the full history each step
         self._min_energy: float = initial_energy
@@ -57,7 +56,7 @@ class SimulationTracker:
 
         # GIF frame collection
         self.do_gif: bool = do_gif
-        self.gif_struct: List[List[List[int]]] = []
+        self.gif_struct: List[List[Tuple[int, int]]] = []
         self.gif_steps: List[int] = []
 
     # ------------------------------------------------------------------
@@ -67,7 +66,7 @@ class SimulationTracker:
     def record(
             self,
             step: int,
-            fold: List[List[int]],
+            fold: List[Tuple[int, int]],
             energy: float,
             compactness: int,
             temperature: float,
@@ -81,7 +80,7 @@ class SimulationTracker:
         ----------
         step : int
             Current step index (0-based).
-        fold : List[List[int]]
+        fold : List[Tuple[int, int]]
             Current lattice fold after the step.
         energy : float
             Energy of the current fold.
@@ -108,24 +107,24 @@ class SimulationTracker:
     # Private helpers
     # ------------------------------------------------------------------
 
-    def _update_best_energy(self, fold: List[List[int]], energy: float) -> None:
+    def _update_best_energy(self, fold: List[Tuple[int, int]], energy: float) -> None:
         """Update the minimum-energy snapshot if the current energy is lower."""
         if energy < self._min_energy:
             self._min_energy = energy
-            self.min_energy_fold = [list(c) for c in fold]
+            self.min_energy_fold = list(fold)
 
-    def _update_best_compactness(self, fold: List[List[int]], compactness: int) -> None:
+    def _update_best_compactness(self, fold: List[Tuple[int, int]], compactness: int) -> None:
         """Update the maximum-compactness snapshot if the current value is higher."""
         if compactness > self._max_compactness:
             self._max_compactness = compactness
-            self.max_compactness_fold = [list(c) for c in fold]
+            self.max_compactness_fold = list(fold)
 
     def _collect_gif_frame(
-            self, step: int, fold: List[List[int]], n_steps: int
+            self, step: int, fold: List[Tuple[int, int]], n_steps: int
     ) -> None:
         """
         Collect a GIF frame: every step for the first 10, the final step, and ~100 evenly spaced steps.
         """
         if step < 10 or step == n_steps - 1 or step % max(1, n_steps // 100) == 0:
-            self.gif_struct.append([list(c) for c in fold])
+            self.gif_struct.append(list(fold))
             self.gif_steps.append(step)

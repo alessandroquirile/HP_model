@@ -1,19 +1,19 @@
-def diagonal_move(struct: list[list[int]], previous: list[int]) -> list[list[int]]:
+def diagonal_move(struct: list[tuple[int, int]], previous: tuple[int, int]) -> list[tuple[int, int]]:
     """
     Move the first monomer along a diagonal based on the previous and following monomers.
-    Assumes the protein structure starts at [0,0], so coordinates of surrounding monomers are 0 or 1.
+    Assumes the protein structure starts at (0, 0), so coordinates of surrounding monomers are 0 or 1.
     Called only if a diagonal move is possible (surrounding monomers not aligned).
 
     Parameters
     ----------
-    struct : list[list[int]]
-        Protein structure starting at [0,0].
-    previous : list[int]
-        Coordinates [x, y] of the previous monomer, shifted such that the first monomer of struct is [0,0].
+    struct : list[tuple[int, int]]
+        Protein structure starting at (0, 0).
+    previous : tuple[int, int]
+        Coordinates (x, y) of the previous monomer, shifted such that the first monomer of struct is (0, 0).
 
     Returns
     -------
-    list[list[int]]
+    list[tuple[int, int]]
         Updated structure with the first monomer moved.
     """
     if len(struct) < 2:
@@ -23,13 +23,13 @@ def diagonal_move(struct: list[list[int]], previous: list[int]) -> list[list[int
     x_next, y_next = struct[1]
 
     # Return a new structure list without mutating the input
-    new_struct = [list(coord) for coord in struct]
-    new_struct[0] = [x_prev + x_next, y_prev + y_next]
+    new_struct = list(struct)
+    new_struct[0] = (x_prev + x_next, y_prev + y_next)
 
     return new_struct
 
 
-def tail_fold(struct: list[list[int]], method: int, previous: list[int]) -> list[list[int]]:
+def tail_fold(struct: list[tuple[int, int]], method: int, previous: tuple[int, int]) -> list[tuple[int, int]]:
     """
     Apply a rotation/reflection or diagonal movement to the protein tail.
 
@@ -45,16 +45,16 @@ def tail_fold(struct: list[list[int]], method: int, previous: list[int]) -> list
 
     Parameters
     ----------
-    struct : list[list[int]]
-        Structure of the sequence, each element is [x, y] of a monomer.
+    struct : list[tuple[int, int]]
+        Structure of the sequence, each element is (x, y) of a monomer.
     method : int
         The transformation method to apply.
-    previous : list[int]
-        Coordinates [x, y] of the previous monomer (used for diagonal move).
+    previous : tuple[int, int]
+        Coordinates (x, y) of the previous monomer (used for diagonal move).
 
     Returns
     -------
-    list[list[int]]
+    list[tuple[int, int]]
         Transformed structure.
     """
     if method == 8:
@@ -62,13 +62,13 @@ def tail_fold(struct: list[list[int]], method: int, previous: list[int]) -> list
 
     # Dictionary mapping methods to lambda transformations
     transforms = {
-        1: lambda x, y: [y, -x],
-        2: lambda x, y: [-y, x],
-        3: lambda x, y: [-x, -y],
-        4: lambda x, y: [x, -y],
-        5: lambda x, y: [-x, y],
-        6: lambda x, y: [-y, -x],
-        7: lambda x, y: [y, x]
+        1: lambda x, y: (y, -x),
+        2: lambda x, y: (-y, x),
+        3: lambda x, y: (-x, -y),
+        4: lambda x, y: (x, -y),
+        5: lambda x, y: (-x, y),
+        6: lambda x, y: (-y, -x),
+        7: lambda x, y: (y, x)
     }
 
     transform = transforms.get(method)

@@ -1,7 +1,8 @@
 import math
+from typing import Sequence
 
 
-def generate_linear_fold(seq: str) -> list[list[int]]:
+def generate_linear_fold(seq: str) -> list[tuple[int, int]]:
     """
     Create a linear structure corresponding to the input sequence.
 
@@ -12,23 +13,23 @@ def generate_linear_fold(seq: str) -> list[list[int]]:
 
     Returns
     -------
-    list[list[int]]
+    list[tuple[int, int]]
         Linear structure, where each monomer is positioned on the x-axis.
     """
-    struct = [[i, 0] for i in range(len(seq))]
+    struct = [(i, 0) for i in range(len(seq))]
     return struct
 
 
-def get_distance(coord1: list[float], coord2: list[float]) -> float:
+def get_distance(coord1: Sequence[float], coord2: Sequence[float]) -> float:
     """
     Compute the Euclidean distance between two points in the lattice.
 
     Parameters
     ----------
-    coord1 : list[float]
-        [x, y] coordinates of the first monomer.
-    coord2 : list[float]
-        [x, y] coordinates of the second monomer.
+    coord1 : Sequence[float]
+        (x, y) coordinates of the first monomer.
+    coord2 : Sequence[float]
+        (x, y) coordinates of the second monomer.
 
     Returns
     -------
