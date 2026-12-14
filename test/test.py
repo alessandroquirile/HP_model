@@ -132,7 +132,6 @@ def test_energy_computation():
     prot1 = p.Protein(config)
     prot1.sequence = seq
     prot1.fold = correct_structure
-    prot1.sequence_length = len(seq)
     assert isclose(prot1.get_energy(), -2.)
 
 
@@ -140,9 +139,8 @@ def test_get_neig_linear():
     prot = p.Protein(config)
     prot.sequence = 'HPHPHPHPPPPHHHHPPP'
     prot.fold = generate_linear_fold(prot.sequence)
-    prot.sequence_length = len(prot.sequence)
 
-    for i in range(prot.sequence_length):
+    for i in range(len(prot.sequence)):
         assert prot.get_neighbors(i) == ''
 
 
@@ -150,11 +148,10 @@ def test_get_neig_composite():
     prot = p.Protein(config)
     prot.sequence = seq
     prot.fold = correct_structure
-    prot.sequence_length = len(seq)
 
     neig = ['H', '', 'P', 'H', '', '', 'H', 'P', '', '', '', 'H', '']
 
-    for i in range(prot.sequence_length):
+    for i in range(len(prot.sequence)):
         assert prot.get_neighbors(i) == neig[i]
 
 
@@ -164,7 +161,6 @@ def test_random_fold_valid_struc_linear():
     prot = p.Protein(config)
     prot.sequence = 'HPHPHPHPHPHHHHHPPHPHPHPPHHPPPPHHPP'
     prot.fold = generate_linear_fold(prot.sequence)
-    prot.sequence_length = len(prot.sequence)
 
     sampler = FoldSampler()
 
@@ -179,7 +175,6 @@ def test_random_fold_valid_struc_composite():
     prot = p.Protein(config)
     prot.sequence = seq
     prot.fold = correct_structure
-    prot.sequence_length = len(seq)
 
     sampler = FoldSampler()
 
@@ -257,11 +252,12 @@ def test_metropolis_rule_acceptance_cases():
     assert not metropolis_rule(current_energy=-2.0, new_energy=-1.0, temperature=-1.0)
 
 
-def test_protein_sequence_setter_updates_length():
+def test_protein_sequence_update_reflects_in_energy():
     prot = p.Protein(config)
-    prot.sequence = 'HPHPHPH'
-    assert prot.sequence_length == 7
-    assert prot.sequence == 'HPHPHPH'
+    prot.sequence = 'HPPH'
+    prot.fold = [(0, 0), (1, 0), (1, 1), (0, 1)]
+    assert prot.sequence == 'HPPH'
+    assert isclose(prot.get_energy(), -1.0)
 
 
 def test_protein_short_sequence_raises():
@@ -291,8 +287,8 @@ def test_simulation_tracker_metrics():
         temperature=0.9,
         n_steps=10,
     )
-    assert tracker._min_energy == -1.0
-    assert tracker._max_compactness == 1
+    assert tracker.min_energy == -1.0
+    assert tracker.max_compactness == 1
     assert len(tracker.gif_struct) == 1
 
 
@@ -301,7 +297,6 @@ def test_evolution_minimize_energy():
     prot = p.Protein(config)
     prot.sequence = seq
     prot.fold = generate_linear_fold(seq)
-    prot.sequence_length = len(seq)
 
     en1 = prot.get_energy()
 
@@ -319,7 +314,6 @@ def test_evolution_maximize_compactness():
     prot = p.Protein(config)
     prot.sequence = seq
     prot.fold = generate_linear_fold(seq)
-    prot.sequence_length = len(seq)
 
     comp = prot.get_compactness()
 
@@ -365,7 +359,6 @@ def test_simulation_preserves_tuple_coordinates():
     prot = p.Protein(config)
     prot.sequence = seq
     prot.fold = generate_linear_fold(seq)
-    prot.sequence_length = len(seq)
 
     sim_config = copy.copy(config)
     sim_config.n_steps = 100
@@ -396,18 +389,18 @@ def test_energy_and_compactness_reflect_fold_updates():
     assert isclose(prot.get_energy(), -1.0)
     assert prot.get_compactness() == 1
 
-    # In-place list mutation remains consistent because _fold is the single source of truth
+    # In-place list mutation remains consistent because fold is stored directly
     prot.fold[3] = (2, 1)
     assert isclose(prot.get_energy(), 0.0)
     assert prot.get_compactness() == 0
 
 
-class _StubSampler:
+class StubSampler:
     def __init__(self, fold):
-        self._fold = fold
+        self.fold = fold
 
     def sample(self, protein):
-        return list(self._fold)
+        return list(self.fold)
 
 
 def test_metropolis_step_accepts_downhill_move():
@@ -416,9 +409,9 @@ def test_metropolis_step_accepts_downhill_move():
     prot.fold = [(0, 0), (1, 0), (2, 0), (3, 0)]  # energy = 0.0
 
     folded = [(0, 0), (1, 0), (1, 1), (0, 1)]     # energy = -1.0
-    sim = Simulation(prot, copy.copy(config), sampler=_StubSampler(folded))
+    sim = Simulation(prot, copy.copy(config), sampler=StubSampler(folded))
 
-    result = sim._metropolis_step(temperature=0.0)
+    result = sim.metropolis_step(temperature=0.0)
     assert result is prot
     assert prot.fold == folded
 
@@ -430,8 +423,44 @@ def test_metropolis_step_reverts_rejected_move():
     prot.fold = list(original_fold)
 
     unfolded = [(0, 0), (1, 0), (2, 0), (3, 0)]       # energy = 0.0
-    sim = Simulation(prot, copy.copy(config), sampler=_StubSampler(unfolded))
+    sim = Simulation(prot, copy.copy(config), sampler=StubSampler(unfolded))
 
-    result = sim._metropolis_step(temperature=0.0)
+    result = sim.metropolis_step(temperature=0.0)
     assert result is prot
     assert prot.fold == original_fold
+
+
+def test_plots_save_non_blank_when_show_clears_figures(tmp_path, monkeypatch):
+    import matplotlib.pyplot as plt
+    import numpy as np
+    from PIL import Image
+    import plots
+
+    monkeypatch.chdir(tmp_path)
+    # Simulate interactive backends (e.g. PyCharm SciView) that close/clear figures on show()
+    monkeypatch.setattr(plt, "show", lambda *args, **kwargs: plt.close("all"))
+
+    prot = p.Protein(config)
+    prot.sequence = "HPPH"
+    prot.fold = [(0, 0), (1, 0), (2, 0), (3, 0)]
+
+    sim_cfg = copy.copy(config)
+    sim_cfg.n_steps = 10
+    sim_cfg.do_gif = False
+
+    sim = Simulation(prot, sim_cfg)
+    sim.run()
+    plots.generate_plots(prot, sim.tracker, sim_cfg)
+
+    expected_pngs = [
+        "final.png",
+        "min_energy.png",
+        "max_compactness.png",
+        "energy_evolution.png",
+        "compactness_evolution.png",
+    ]
+    for name in expected_pngs:
+        img_path = tmp_path / "output" / name
+        assert img_path.exists()
+        arr = np.array(Image.open(img_path))
+        assert (arr[:, :, :3] < 255).any(), f"{name} was saved as a blank white image"

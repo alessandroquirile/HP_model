@@ -51,8 +51,8 @@ class SimulationTracker:
         self.max_compactness_fold: List[Tuple[int, int]] = list(initial_fold)
 
         # Cached best scalars — avoids O(n) min/max over the full history each step
-        self._min_energy: float = initial_energy
-        self._max_compactness: int = initial_compactness
+        self.min_energy: float = initial_energy
+        self.max_compactness: int = initial_compactness
 
         # GIF frame collection
         self.do_gif: bool = do_gif
@@ -94,29 +94,29 @@ class SimulationTracker:
         self.compactness_evolution.append(compactness)
         self.temperature_evolution.append(temperature)
 
-        self._update_best_energy(fold, energy)
-        self._update_best_compactness(fold, compactness)
+        self.update_best_energy(fold, energy)
+        self.update_best_compactness(fold, compactness)
 
         if self.do_gif:
-            self._collect_gif_frame(step, fold, n_steps)
+            self.collect_gif_frame(step, fold, n_steps)
 
     # ------------------------------------------------------------------
-    # Private helpers
+    # Helpers
     # ------------------------------------------------------------------
 
-    def _update_best_energy(self, fold: List[Tuple[int, int]], energy: float) -> None:
+    def update_best_energy(self, fold: List[Tuple[int, int]], energy: float) -> None:
         """Update the minimum-energy snapshot if the current energy is lower."""
-        if energy < self._min_energy:
-            self._min_energy = energy
+        if energy < self.min_energy:
+            self.min_energy = energy
             self.min_energy_fold = list(fold)
 
-    def _update_best_compactness(self, fold: List[Tuple[int, int]], compactness: int) -> None:
+    def update_best_compactness(self, fold: List[Tuple[int, int]], compactness: int) -> None:
         """Update the maximum-compactness snapshot if the current value is higher."""
-        if compactness > self._max_compactness:
-            self._max_compactness = compactness
+        if compactness > self.max_compactness:
+            self.max_compactness = compactness
             self.max_compactness_fold = list(fold)
 
-    def _collect_gif_frame(
+    def collect_gif_frame(
             self, step: int, fold: List[Tuple[int, int]], n_steps: int
     ) -> None:
         """

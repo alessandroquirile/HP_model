@@ -14,13 +14,13 @@ if TYPE_CHECKING:
     from protein import Protein
 
 
-def _attempt_fold(protein: "Protein") -> Optional[List[Tuple[int, int]]]:
+def attempt_fold(protein: "Protein") -> Optional[List[Tuple[int, int]]]:
     """
     Try a single random fold perturbation.
 
     Returns the new fold if valid (SAW), or None if it self-intersects.
     """
-    index = random.randint(1, protein.sequence_length - 2)
+    index = random.randint(1, len(protein.sequence) - 2)
     pivot = protein.fold[index]
     x, y = pivot
 
@@ -85,11 +85,11 @@ class FoldSampler:
         RuntimeError
             If no valid fold is found within MAX_TRIES attempts.
         """
-        if protein.sequence_length < 3:
+        if len(protein.sequence) < 3:
             raise ValueError("Sequence too short for folding (minimum length: 3)")
 
         for _ in range(self.MAX_TRIES):
-            candidate = _attempt_fold(protein)
+            candidate = attempt_fold(protein)
             if candidate is not None:
                 return candidate
 

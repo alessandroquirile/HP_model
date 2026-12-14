@@ -36,7 +36,7 @@ class Simulation:
         self.do_annealing = config.do_annealing
         self.starting_temperature = config.temperature
 
-        self._sampler = sampler if sampler is not None else FoldSampler()
+        self.sampler = sampler if sampler is not None else FoldSampler()
 
         self.tracker = SimulationTracker(
             initial_fold=protein.fold,
@@ -51,8 +51,8 @@ class Simulation:
         temperature = self.starting_temperature
 
         for step in tqdm(range(self.n_steps), desc="Evolution"):
-            temperature = self._update_temperature(temperature, step)
-            protein = self._metropolis_step(temperature)
+            temperature = self.update_temperature(temperature, step)
+            protein = self.metropolis_step(temperature)
 
             self.tracker.record(
                 step=step,
@@ -63,14 +63,14 @@ class Simulation:
                 n_steps=self.n_steps,
             )
 
-    def _update_temperature(self, temperature: float, step: int) -> float:
+    def update_temperature(self, temperature: float, step: int) -> float:
         """Apply linear annealing schedule if enabled, clamped to 0.002 floor."""
         if self.do_annealing:
             schedule_temp = self.starting_temperature * (1 - step / self.n_steps)
             return max(schedule_temp, 0.002)
         return temperature
 
-    def _metropolis_step(self, temperature: float) -> Protein:
+    def metropolis_step(self, temperature: float) -> Protein:
         """
         Attempt a fold move and apply the Metropolis acceptance criterion.
 
@@ -82,7 +82,7 @@ class Simulation:
         current_energy = self.protein.get_energy()
         current_fold = list(self.protein.fold)
 
-        new_fold = self._sampler.sample(self.protein)
+        new_fold = self.sampler.sample(self.protein)
         self.protein.fold = new_fold
         new_energy = self.protein.get_energy()
 

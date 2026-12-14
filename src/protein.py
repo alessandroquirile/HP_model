@@ -23,45 +23,27 @@ class Protein:
     """
 
     def __init__(self, config: config.Configuration) -> None:
-        self._sequence: str = ""
-        self._fold: list[tuple[int, int]] = []
-        self.sequence_length: int = 0
-        
-        self._init_sequence(config)
-        self._init_structure(config)
+        self.sequence: str = ""
+        self.fold: list[tuple[int, int]] = []
 
-    @property
-    def sequence(self) -> str:
-        return self._sequence
+        self.init_sequence(config)
+        self.init_structure(config)
 
-    @sequence.setter
-    def sequence(self, new_seq: str) -> None:
-        self._sequence = new_seq
-        self.sequence_length = len(new_seq)
-
-    @property
-    def fold(self) -> list[tuple[int, int]]:
-        return self._fold
-
-    @fold.setter
-    def fold(self, new_fold: list[tuple[int, int]]) -> None:
-        self._fold = new_fold
-
-    def _init_sequence(self, config: config.Configuration) -> None:
+    def init_sequence(self, config: config.Configuration) -> None:
         """Parse and validate the protein sequence, converting to HP if needed."""
         if validation.is_valid_sequence(config.sequence):
             self.sequence = config.sequence
         else:
             self.sequence = utils.convert_to_hp(config.sequence)
 
-        if self.sequence_length < 3:
+        if len(self.sequence) < 3:
             raise ValueError("Protein sequence must have at least 3 monomers.")
 
-    def _init_structure(self, config: config.Configuration) -> None:
+    def init_structure(self, config: config.Configuration) -> None:
         """Initialize the 2D lattice fold, either linear or user-provided."""
 
         if config.use_struct:
-            if len(config.fold) != self.sequence_length:
+            if len(config.fold) != len(self.sequence):
                 raise AssertionError("Sequence and structure lengths do not match")
             new_fold = [tuple(pos) for pos in config.fold]
         else:
@@ -75,9 +57,9 @@ class Protein:
         
         self.fold = new_fold
 
-    def _build_pos_map(self) -> dict[tuple[int, int], int]:
+    def build_pos_map(self) -> dict[tuple[int, int], int]:
         """Build a lookup table mapping lattice coordinates to monomer indices."""
-        return {pos: i for i, pos in enumerate(self._fold)}
+        return {pos: i for i, pos in enumerate(self.fold)}
 
     def get_energy(self, epsilon: float = 1.0) -> float:
         """
@@ -96,9 +78,9 @@ class Protein:
         float
             Total energy (≤ 0).
         """
-        pos_map = self._build_pos_map()
+        pos_map = self.build_pos_map()
         count_hh = 0
-        for i in range(self.sequence_length):
+        for i in range(len(self.sequence)):
             if self.sequence[i] == 'H':
                 neighbors = self.get_neighbors(i, pos_map)
                 count_hh += neighbors.count('H')
@@ -114,9 +96,9 @@ class Protein:
         int
             Total contact count.
         """
-        pos_map = self._build_pos_map()
+        pos_map = self.build_pos_map()
         total = 0
-        for i in range(self.sequence_length):
+        for i in range(len(self.sequence)):
             neighbors = self.get_neighbors(i, pos_map)
             total += len(neighbors)
         return total // 2
@@ -140,7 +122,7 @@ class Protein:
             Concatenated sequence characters of non-bonded neighbors.
         """
         if pos_map is None:
-            pos_map = self._build_pos_map()
+            pos_map = self.build_pos_map()
 
         x, y = self.fold[i]
         candidates = [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)]

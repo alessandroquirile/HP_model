@@ -30,6 +30,17 @@ def generate_plots(
         create_gif(protein, tracker, filename="evolution.gif")
 
 
+def finalize_figure(fig: plt.Figure, save: bool, filename: str) -> None:
+    """Save a figure before displaying it so interactive backends cannot clear it first."""
+    try:
+        if save:
+            os.makedirs("output", exist_ok=True)
+            fig.savefig(f"output/{filename}", format="png", bbox_inches="tight", dpi=200)
+        plt.show(block=False)
+    finally:
+        plt.close(fig)
+
+
 def plot_fold(
         protein: Protein,
         tracker: Optional[SimulationTracker] = None,
@@ -54,12 +65,12 @@ def plot_fold(
     filename : str
         Output filename.
     """
-    x = [protein.fold[i][0] for i in range(protein.sequence_length)]
-    y = [protein.fold[i][1] for i in range(protein.sequence_length)]
+    x = [protein.fold[i][0] for i in range(len(protein.sequence))]
+    y = [protein.fold[i][1] for i in range(len(protein.sequence))]
 
     fig, ax = plt.subplots()
     ax.plot(x, y, alpha=0.5)
-    for i in range(protein.sequence_length):
+    for i in range(len(protein.sequence)):
         ax.scatter(x[i], y[i], marker='$' + protein.sequence[i] + '$', s=20, color='red')
 
     ax.set_xlim(min(x) - 6, max(x) + 6)
@@ -80,11 +91,7 @@ def plot_fold(
     ax.text(0.01, 0.99, f'Energy: {energy}', ha='left', va='top', transform=ax.transAxes)
     ax.text(0.01, 0.95, f'Compactness: {compactness / max_comp:.2f}', ha='left', va='top', transform=ax.transAxes)
 
-    plt.show(block=False)
-    if save:
-        os.makedirs("output", exist_ok=True)
-        plt.savefig(f"output/{filename}", format="png", bbox_inches="tight", dpi=200)
-    plt.close(fig)
+    finalize_figure(fig, save, filename)
 
 
 def plot_min_energy_fold(
@@ -95,12 +102,12 @@ def plot_min_energy_fold(
 ) -> None:
     """Plot the minimum-energy fold recorded during the simulation."""
     fold = tracker.min_energy_fold
-    x = [fold[i][0] for i in range(protein.sequence_length)]
-    y = [fold[i][1] for i in range(protein.sequence_length)]
+    x = [fold[i][0] for i in range(len(protein.sequence))]
+    y = [fold[i][1] for i in range(len(protein.sequence))]
 
     fig, ax = plt.subplots()
     ax.plot(x, y, alpha=0.5)
-    for i in range(protein.sequence_length):
+    for i in range(len(protein.sequence)):
         ax.scatter(x[i], y[i], marker='$' + protein.sequence[i] + '$', s=20, color='red')
 
     ax.set_xlim(min(x) - 6, max(x) + 6)
@@ -116,11 +123,7 @@ def plot_min_energy_fold(
     ax.text(0.01, 0.99, f'Energy: {energy}', ha='left', va='top', transform=ax.transAxes)
     ax.text(0.01, 0.95, f'Compactness: {compactness / max_comp:.2f}', ha='left', va='top', transform=ax.transAxes)
 
-    plt.show(block=False)
-    if save:
-        os.makedirs("output", exist_ok=True)
-        plt.savefig(f"output/{filename}", format="png", bbox_inches="tight", dpi=200)
-    plt.close(fig)
+    finalize_figure(fig, save, filename)
 
 
 def plot_max_compactness_fold(
@@ -131,12 +134,12 @@ def plot_max_compactness_fold(
 ) -> None:
     """Plot the maximum-compactness fold recorded during the simulation."""
     fold = tracker.max_compactness_fold
-    x = [fold[i][0] for i in range(protein.sequence_length)]
-    y = [fold[i][1] for i in range(protein.sequence_length)]
+    x = [fold[i][0] for i in range(len(protein.sequence))]
+    y = [fold[i][1] for i in range(len(protein.sequence))]
 
     fig, ax = plt.subplots()
     ax.plot(x, y, alpha=0.5)
-    for i in range(protein.sequence_length):
+    for i in range(len(protein.sequence)):
         ax.scatter(x[i], y[i], marker='$' + protein.sequence[i] + '$', s=20, color='red')
 
     ax.set_xlim(min(x) - 6, max(x) + 6)
@@ -152,11 +155,7 @@ def plot_max_compactness_fold(
     ax.text(0.01, 0.99, f'Energy: {energy}', ha='left', va='top', transform=ax.transAxes)
     ax.text(0.01, 0.95, f'Compactness: {compactness / max_comp:.2f}', ha='left', va='top', transform=ax.transAxes)
 
-    plt.show(block=False)
-    if save:
-        os.makedirs("output", exist_ok=True)
-        plt.savefig(f"output/{filename}", format="png", bbox_inches="tight", dpi=200)
-    plt.close(fig)
+    finalize_figure(fig, save, filename)
 
 
 # ------------------------------------------------------------------
@@ -211,11 +210,7 @@ def plot_energy(
         ax_tw.plot(x, T_avg, color='r', label='Temperature')
 
     fig.tight_layout()
-    plt.show(block=False)
-    if save:
-        os.makedirs("output", exist_ok=True)
-        plt.savefig(f"output/{filename}", format="png", bbox_inches="tight", dpi=200)
-    plt.close(fig)
+    finalize_figure(fig, save, filename)
 
 
 def plot_compactness(
@@ -270,11 +265,7 @@ def plot_compactness(
         ax_tw.plot(x, T_avg, color='r', label='Temperature')
 
     fig.tight_layout()
-    plt.show(block=False)
-    if save:
-        os.makedirs("output", exist_ok=True)
-        plt.savefig(f"output/{filename}", format="png", bbox_inches="tight", dpi=200)
-    plt.close(fig)
+    finalize_figure(fig, save, filename)
 
 
 # ------------------------------------------------------------------
@@ -319,7 +310,7 @@ def create_gif(
                 y = [coord[1] for coord in frame]
 
                 ax.plot(x, y, alpha=0.5)
-                for j in range(protein.sequence_length):
+                for j in range(len(protein.sequence)):
                     ax.scatter(x[j], y[j], marker='$' + protein.sequence[j] + '$', s=20, color='red')
 
                 ax.set_xlim(min(x) - 6, max(x) + 6)
